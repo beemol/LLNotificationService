@@ -16,16 +16,22 @@ let package = Package(
         // 🔵 Non-blocking, event-driven networking for Swift. Used for custom executors
         .package(url: "https://github.com/apple/swift-nio.git", from: "2.65.0"),
         //
-        .package(url: "https://github.com/beemol/LLApiService.git", branch: "main"),
+//        .package(url: "https://github.com/beemol/LLApiService.git", branch: "main"),
+//        .package(path: "../LLApiService"),
+//        //
+//        .package(url: "https://github.com/beemol/LLCore.git", branch: "main"),
+//        .package(path: "../LLCore"),
         //
-        .package(url: "https://github.com/beemol/LLCore.git", branch: "main"),
+        //.package(url: "https://github.com/beemol/LLDomain.git", branch: "main"),
+        .package(path: "../LLDomain"),
     ],
     targets: [
         .executableTarget(
             name: "LLNotificationService",
             dependencies: [
-                .product(name: "LLApiService", package: "LLApiService"),
-                .product(name: "LLCore", package: "LLCore"),
+                .product(name: "LLDomain", package: "LLDomain"),
+//                .product(name: "LLApiService", package: "LLApiService"),
+//                .product(name: "LLCore", package: "LLCore"),
                 .product(name: "Fluent", package: "fluent"),
                 .product(name: "FluentSQLiteDriver", package: "fluent-sqlite-driver"),
                 .product(name: "Vapor", package: "vapor"),

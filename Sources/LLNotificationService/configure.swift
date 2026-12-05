@@ -10,9 +10,10 @@ public func configure(_ app: Application) async throws {
 
     app.databases.use(DatabaseConfigurationFactory.sqlite(.file("db.sqlite")), as: .sqlite)
 
-    app.migrations.add(CreateTodo())
-    app.migrations.add(CreateStoredExchangeCredential())
-    app.migrations.add(CreateMonitoringSettings())
+//    app.migrations.add(CreateStoredExchangeCredential())
+//    app.migrations.add(CreateMonitoringSettings())
+    app.migrations.add(CreateVault())
+    app.migrations.add(CreateVaultRecord())
 
     // register routes
     try routes(app)
