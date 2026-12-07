@@ -1,14 +1,3 @@
-/*
-Sources/LLNotificationService/
-  Models/Vault.swift                 // Fluent model
-  Models/VaultRecord.swift
-  Migrations/CreateVault.swift
-  Migrations/CreateVaultRecord.swift
-  DTOs/VaultDTOs.swift               // wire types (ideally shared with client)
-  Controllers/VaultController.swift  // RouteCollection
-  Services/VaultAuth.swift           // token hash + constant-time compare
- */
-
 import Fluent
 import Foundation
 import LLDomain

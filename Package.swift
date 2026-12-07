@@ -49,6 +49,7 @@ let package = Package(
             dependencies: [
                 .target(name: "LLNotificationService"),
                 .product(name: "VaporTesting", package: "vapor"),
+                .product(name: "LLDomain", package: "LLDomain"),
             ],
             swiftSettings: swiftSettings
         )

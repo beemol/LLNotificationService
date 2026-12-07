@@ -46,18 +46,12 @@ struct VaultController: RouteCollection {
                 guard VaultAuth.constantTimeEquals(existing.authKeyHash, tokenHash) else {
                     throw VaultError.conflict(current: existing.headVersion)
                 }
-                return (
-                    VaultMetaResponse(headVersion: existing.headVersion, schemaVersion: existing.schemaVersion),
-                    .ok
-                )
+                return (VaultMetaResponse(headVersion: existing.headVersion, schemaVersion: existing.schemaVersion), .ok)
             }
 
             let vault = Vault(id: body.id, authKeyHash: tokenHash, schemaVersion: body.schemaVersion)
             try await vault.save(on: db)
-            return (
-                VaultMetaResponse(headVersion: vault.headVersion, schemaVersion: vault.schemaVersion),
-                .created
-            )
+            return (VaultMetaResponse(headVersion: vault.headVersion, schemaVersion: vault.schemaVersion), .created)
         }
 
         return try Self.jsonResponse(result.0, status: result.1)
