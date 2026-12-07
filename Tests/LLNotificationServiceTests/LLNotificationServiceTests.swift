@@ -134,6 +134,8 @@ struct LLNotificationServiceTests {
             })
         }
         
+        // TODO: add rest of the coverage for Vault
+        
 //        D. Upsert
 //        12. First write → 200, revision == 1, DB row matches, vault headVersion == 1.
 //        13. Same recordVersion again → 409, body decodes to VaultErrorResponse with currentRecordVersion == 1.
@@ -141,80 +143,18 @@ struct LLNotificationServiceTests {
 //        15. Path recordID ≠ body recordId → 400.
 //        16. Nonce of 8 bytes → 400; sealed of 8 bytes → 400; recordId with / → 400.
         
-        
+//        E. Pull
+//        17. since=0 returns the record, cursor equals its revision, headVersion correct.
+//        18. Pull with since=cursor → empty records, same cursor.
+//        19. Two records with limit=1 → returns one, and the second pull returns the other (cursor pagination).
+//        20. Tombstone (deleted: true, version+1) appears in pull with deleted == true.
+//        21. since=-1 → 400.
+//        F. Meta and delete
+//        22. meta reflects headVersion after writes.
+//        23. DELETE /v1/vaults/:id → 204; vault gone; VaultRecord.query(...).count() == 0 proves cascade (this also verifies SQLite FK enforcement).
+//        24. Delete with wrong token → 401 and vault still exists.
+//        G. Limits (optional)
+//        25. Body larger than 16 KB → 413.
+//        26. Concurrency (advanced): two parallel upserts with the same version → exactly one 200, one 409. Use withThrowingTaskGroup; treat it as a design check, not a strict guarantee, while on SQLite.
     }
-
-   // @Test("Make a simpe POST request")
-   // func simplePost() async throws {
-   //     try await withApp { app in
-   //          try await app.testing().test(
-   //              .POST,
-   //              "v1/vaults",
-   //              beforeRequest: { req in
-   //                  try req.content.encode(request)   // sets Content-Type: application/json
-   //              },
-   //              afterResponse: { res async throws in
-   //                  #expect(res.status == .created)
-   //                  let meta = try res.content.decode(VaultMetaResponse.self)
-   //                  #expect(meta.headVersion == 0)
-   //              }
-   //          )
-   //     }
-   // }
-   
-   // @Test("Test Hello World Route")
-   // func helloWorld() async throws {
-   //     try await withApp { app in
-   //         try await app.testing().test(.GET, "hello", afterResponse: { res async in
-   //             #expect(res.status == .ok)
-   //             #expect(res.body.string == "Hello, world!")
-   //         })
-   //     }
-   // }
-   // 
-   // @Test("Getting all the Todos")
-   // func getAllTodos() async throws {
-   //     try await withApp { app in
-   //         let sampleTodos = [Todo(title: "sample1"), Todo(title: "sample2")]
-   //         try await sampleTodos.create(on: app.db)
-   //         
-   //         try await app.testing().test(.GET, "todos", afterResponse: { res async throws in
-   //             #expect(res.status == .ok)
-   //             #expect(try
-   //                 res.content.decode([TodoDTO].self).sorted(by: { ($0.title ?? "") < ($1.title ?? "") }) ==
-   //                 sampleTodos.map { $0.toDTO() }.sorted(by: { ($0.title ?? "") < ($1.title ?? "") })
-   //             )
-   //         })
-   //     }
-   // }
-   // 
-   // @Test("Creating a Todo")
-   // func createTodo() async throws {
-   //     let newDTO = TodoDTO(id: nil, title: "test")
-   //     
-   //     try await withApp { app in
-   //         try await app.testing().test(.POST, "todos", beforeRequest: { req in
-   //             try req.content.encode(newDTO)
-   //         }, afterResponse: { res async throws in
-   //             #expect(res.status == .ok)
-   //             let models = try await Todo.query(on: app.db).all()
-   //             #expect(models.map({ $0.toDTO().title }) == [newDTO.title])
-   //         })
-   //     }
-   // }
-   // 
-   // @Test("Deleting a Todo")
-   // func deleteTodo() async throws {
-   //     let testTodos = [Todo(title: "test1"), Todo(title: "test2")]
-   //     
-   //     try await withApp { app in
-   //         try await testTodos.create(on: app.db)
-   //         
-   //         try await app.testing().test(.DELETE, "todos/\(testTodos[0].requireID())", afterResponse: { res async throws in
-   //             #expect(res.status == .noContent)
-   //             let model = try await Todo.find(testTodos[0].id, on: app.db)
-   //             #expect(model == nil)
-   //         })
-   //     }
-   // }
 }
