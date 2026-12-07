@@ -22,11 +22,13 @@ struct LLNotificationServiceTests {
 
     @Test("VaultAuth pure")
     func testVaultAuth() async throws {
-        let token = "uagdfshsdl jfahlsdhf lashdf lahsdlf asiduf lsdf"
-        let hashedToken = SHA256.hash(data: Data(token.utf8))
-            .map { String(format: "%02x", $0) }
-            .joined()
-        #expect(hashedToken == VaultAuth.hashToken(token))
+        // SHA-256("abc") — published NIST test vector
+        #expect(
+            VaultAuth.hashToken("abc") ==
+            "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+        )
+        #expect(VaultAuth.hashToken("abc") == VaultAuth.hashToken("abc"))
+        #expect(VaultAuth.hashToken("abc") != VaultAuth.hashToken("abd"))
     }
 
     @Test("Creating a vault")
