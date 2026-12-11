@@ -7,6 +7,85 @@ import LLDomain
 @Suite("App Tests with DB", .serialized)
 struct LLNotificationServiceTests {
 
+    @Test("Recovery bundle round-trip")
+    func recoveryBundleRoundTrip() async throws {
+        try await withApp { app in
+            let vaultID = UUID()
+            let token = Base64URL.encode(Data(repeating: 0x01, count: 32))
+            let create = CreateVaultRequest(id: vaultID, authKey: token)
+
+            try await app.testing().test(.POST, "v1/vaults", beforeRequest: { req in
+                try req.content.encode(create)
+            }, afterResponse: { res async in
+                #expect(res.status == .created, "body: \(res.body.string)")
+            })
+
+            let bundle = recoveryBundle(vaultID: vaultID)
+            let body = UpsertVaultRecoveryBundleRequest(bundle: bundle)
+
+            // No bearer token → 401.
+            try await app.testing().test(.PUT, "v1/vaults/\(vaultID)/recovery", beforeRequest: { req in
+                try req.content.encode(body)
+            }, afterResponse: { res async in
+                #expect(res.status == .unauthorized, "body: \(res.body.string)")
+            })
+
+            // Authenticated PUT → 204.
+            try await app.testing().test(.PUT, "v1/vaults/\(vaultID)/recovery", beforeRequest: { req in
+                req.headers.bearerAuthorization = .init(token: token)
+                try req.content.encode(body)
+            }, afterResponse: { res async in
+                #expect(res.status == .noContent, "body: \(res.body.string)")
+            })
+
+            // Unauthenticated GET → 200 and the same bundle.
+            try await app.testing().test(.GET, "v1/vaults/\(vaultID)/recovery", beforeRequest: { _ in
+            }, afterResponse: { res async throws in
+                #expect(res.status == .ok, "body: \(res.body.string)")
+                #expect(try res.content.decode(VaultRecoveryBundle.self) == bundle)
+            })
+
+            // Replace the bundle: GET returns the new one.
+            let replacement = recoveryBundle(vaultID: vaultID, fill: 0x44)
+            try await app.testing().test(.PUT, "v1/vaults/\(vaultID)/recovery", beforeRequest: { req in
+                req.headers.bearerAuthorization = .init(token: token)
+                try req.content.encode(UpsertVaultRecoveryBundleRequest(bundle: replacement))
+            }, afterResponse: { res async in
+                #expect(res.status == .noContent, "body: \(res.body.string)")
+            })
+
+            try await app.testing().test(.GET, "v1/vaults/\(vaultID)/recovery", beforeRequest: { _ in
+            }, afterResponse: { res async throws in
+                #expect(try res.content.decode(VaultRecoveryBundle.self) == replacement)
+            })
+
+            // Bundle whose vaultId doesn't match the path → 400.
+            let mismatched = UpsertVaultRecoveryBundleRequest(bundle: recoveryBundle(vaultID: UUID()))
+            try await app.testing().test(.PUT, "v1/vaults/\(vaultID)/recovery", beforeRequest: { req in
+                req.headers.bearerAuthorization = .init(token: token)
+                try req.content.encode(mismatched)
+            }, afterResponse: { res async throws in
+                #expect(res.status == .badRequest, "body: \(res.body.string)")
+                #expect(try res.content.decode(VaultErrorResponse.self).code == .invalidRequest)
+            })
+
+            // Unknown vault → 404.
+            try await app.testing().test(.GET, "v1/vaults/\(UUID())/recovery", beforeRequest: { _ in
+            }, afterResponse: { res async in
+                #expect(res.status == .notFound, "body: \(res.body.string)")
+            })
+        }
+    }
+
+    private func recoveryBundle(vaultID: UUID, fill: UInt8 = 0x33) -> VaultRecoveryBundle {
+        VaultRecoveryBundle(
+            vaultId: vaultID,
+            kdf: .pbkdf2SHA256(salt: Base64URL.encode(Data(repeating: 0x11, count: 16))),
+            nonce: Base64URL.encode(Data(repeating: 0x22, count: VaultAPIContract.nonceByteCount)),
+            sealed: Base64URL.encode(Data(repeating: fill, count: 32))
+        )
+    }
+
     private func withApp(_ test: (Application) async throws -> Void) async throws {
         let app = try await Application.make(.testing)
         do {

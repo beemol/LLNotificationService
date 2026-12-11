@@ -14,6 +14,8 @@ struct VaultController: RouteCollection {
             vault.delete(use: deleteVault)
             vault.get("records", use: pull)
             vault.put("records", ":recordID", use: upsert)
+            vault.get("recovery", use: getRecovery)
+            vault.put("recovery", use: putRecovery)
         }
     }
 
@@ -186,6 +188,65 @@ struct VaultController: RouteCollection {
         let vault = try await VaultAuth.authorize(vaultID: vaultID, on: req.db, token: token)
         try await vault.delete(on: req.db) // records cascade at the DB level
         return .noContent
+    }
+
+    // MARK: - PUT /v1/vaults/:vaultID/recovery
+
+    @Sendable
+    func putRecovery(req: Request) async throws -> HTTPStatus {
+        let vaultID = try req.parameters.require("vaultID", as: UUID.self)
+
+        let body: UpsertVaultRecoveryBundleRequest
+        do {
+            body = try req.content.decode(UpsertVaultRecoveryBundleRequest.self)
+        } catch {
+            throw VaultError.invalid("Malformed request body")
+        }
+
+        do {
+            try body.validate()
+        } catch {
+            throw VaultError.invalid("Invalid recovery bundle")
+        }
+
+        guard body.bundle.vaultId == vaultID else {
+            throw VaultError.invalid("vaultID in path does not match the recovery bundle")
+        }
+
+        let token = try VaultAuth.extractToken(from: req)
+
+        try await req.db.transaction { db in
+            _ = try await VaultAuth.authorize(vaultID: vaultID, on: db, token: token)
+
+            if let existing = try await RecoveryBundle.query(on: db)
+                .filter(\.$vault.$id == vaultID)
+                .first() {
+                existing.apply(body.bundle)
+                try await existing.save(on: db)
+            } else {
+                try await RecoveryBundle(vaultID: vaultID, bundle: body.bundle)
+                    .save(on: db)
+            }
+        }
+
+        return .noContent
+    }
+
+    // MARK: - GET /v1/vaults/:vaultID/recovery
+
+    // Unauthenticated by design: a new device calls this before it has an auth key.
+    @Sendable
+    func getRecovery(req: Request) async throws -> VaultRecoveryBundle {
+        let vaultID = try req.parameters.require("vaultID", as: UUID.self)
+
+        guard let bundle = try await RecoveryBundle.query(on: req.db)
+            .filter(\.$vault.$id == vaultID)
+            .first(),
+              let response = bundle.makeBundle(vaultID: vaultID) else {
+            throw VaultError.notFound()
+        }
+
+        return response
     }
 
     // MARK: - Helpers

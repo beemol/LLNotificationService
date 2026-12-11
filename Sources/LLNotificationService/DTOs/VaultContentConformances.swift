@@ -9,3 +9,5 @@ extension UpsertVaultRecordRequest: @retroactive Content {}
 extension UpsertVaultRecordResponse: @retroactive Content {}
 extension VaultPullResponse: @retroactive Content {}
 extension VaultMetaResponse: @retroactive Content {}
+extension VaultRecoveryBundle: @retroactive Content {}
+extension UpsertVaultRecoveryBundleRequest: @retroactive Content {}

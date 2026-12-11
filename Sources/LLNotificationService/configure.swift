@@ -20,6 +20,7 @@ public func configure(_ app: Application) async throws {
 
     app.migrations.add(CreateVault())
     app.migrations.add(CreateVaultRecord())
+    app.migrations.add(CreateRecoveryBundle())
 
     try routes(app)
 }
