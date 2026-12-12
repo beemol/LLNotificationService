@@ -22,8 +22,8 @@ let package = Package(
 //        .package(url: "https://github.com/beemol/LLCore.git", branch: "main"),
 //        .package(path: "../LLCore"),
         //
-        //.package(url: "https://github.com/beemol/LLDomain.git", branch: "main"),
-        .package(path: "../LLDomain"),
+        .package(url: "https://github.com/beemol/LLDomain.git", from: "0.2.0"),
+        //.package(path: "../LLDomain"),
         //
         .package(url: "https://github.com/apple/swift-crypto.git", from: "4.0.0"),
 
