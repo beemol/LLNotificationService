@@ -22,5 +22,9 @@ public func configure(_ app: Application) async throws {
     app.migrations.add(CreateVaultRecord())
     app.migrations.add(CreateRecoveryBundle())
 
-    try routes(app)
+    let rateLimit = app.environment == .testing
+        ? VaultRateLimitConfiguration.testing
+        : VaultRateLimitConfiguration.production
+
+    try routes(app, rateLimit: rateLimit)
 }

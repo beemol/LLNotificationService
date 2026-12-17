@@ -3,11 +3,26 @@ import Vapor
 import LLDomain
 
 struct VaultController: RouteCollection {
+    private let rateLimit: VaultRateLimitConfiguration
+
+    init(rateLimit: VaultRateLimitConfiguration) {
+        self.rateLimit = rateLimit
+    }
+    
     func boot(routes: any RoutesBuilder) throws {
         let path = PathComponent(stringLiteral: VaultAPIContract.pathPrefix)
         let vaults = routes.grouped(path, "vaults")
+        
+        let rateLimitedVaults = vaults.grouped(
+            VaultCreationRateLimitMiddleware(
+                limiter: SlidingWindowRateLimiter(
+                    limit: rateLimit.limit,
+                    window: rateLimit.window
+                )
+            )
+        )
 
-        vaults.post(use: create)
+        rateLimitedVaults.post(use: create)
 
         vaults.group(":vaultID") { vault in
             vault.get("meta", use: meta)
