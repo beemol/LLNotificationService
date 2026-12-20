@@ -1,6 +1,7 @@
 import base64
 import os
 import uuid
+import pytest
 
 
 def create_vault(client):
@@ -17,6 +18,7 @@ def create_vault(client):
     return client.post("/v1/vaults", json=payload)
 
 
+@pytest.mark.rate_limit
 def test_vault_creation_rate_limit(client):
     # The first five requests should succeed.
     for _ in range(5):
