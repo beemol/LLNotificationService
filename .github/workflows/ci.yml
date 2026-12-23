@@ -23,24 +23,21 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+          
+      - name: Install k6
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ca-certificates gnupg
 
-        - name: Install k6
-          run: |
-            sudo gpg -k
-            sudo apt-get update
-            sudo apt-get install -y ca-certificates gnupg
+          curl -fsSL https://dl.k6.io/key.gpg | \
+            sudo gpg --dearmor -o /usr/share/keyrings/k6-archive-keyring.gpg
 
-            curl -fsSL https://dl.k6.io/key.gpg \
-              | sudo gpg --dearmor \
-              -o /usr/share/keyrings/k6-archive-keyring.gpg
+          echo "deb [signed-by=/usr/share/keyrings/k6-archive-keyring.gpg] https://dl.k6.io/deb stable main" | \
+            sudo tee /etc/apt/sources.list.d/k6.list
 
-            echo "deb [signed-by=/usr/share/keyrings/k6-archive-keyring.gpg] https://dl.k6.io/deb stable main" \
-              | sudo tee /etc/apt/sources.list.d/k6.list
-
-            sudo apt-get update
-            sudo apt-get install -y k6
-
-            k6 version
+          sudo apt-get update
+          sudo apt-get install -y k6
+          k6 version
 
       - name: Run Swift tests
         run: swift test
@@ -70,7 +67,7 @@ jobs:
 
             SERVER_PID=$!
 
-            for i in {1..30}; do
+            for _ in {1..30}; do
               if curl --silent --fail "$BASE_URL/health" > /dev/null; then
                 echo "API is ready"
                 return 0
