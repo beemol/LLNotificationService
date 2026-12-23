@@ -24,9 +24,6 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Install k6
-        run: brew install k6
-
         - name: Install k6
           run: |
             sudo gpg -k
