@@ -1,0 +1,125 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Swift
+        uses: swift-actions/setup-swift@v2
+        with:
+          swift-version: "6.0"
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install k6
+        run: brew install k6
+
+      - name: Build
+        run: swift build
+
+      - name: Run Swift tests
+        run: swift test
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r api-tests/requirements.txt
+
+      - name: Run API and performance tests
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          SERVER=".build/debug/LLNotificationService"
+          BASE_URL="http://127.0.0.1:8080"
+          SERVER_PID=""
+
+          start_server() {
+            local database="$1"
+
+            DATABASE_PATH="$database" \
+              "$SERVER" serve \
+              --hostname 127.0.0.1 \
+              --port 8080 \
+              > "$RUNNER_TEMP/server.log" 2>&1 &
+
+            SERVER_PID=$!
+
+            for i in {1..30}; do
+              if curl --silent --fail "$BASE_URL/health" > /dev/null; then
+                echo "API is ready"
+                return 0
+              fi
+
+              if ! kill -0 "$SERVER_PID" 2>/dev/null; then
+                echo "Server exited unexpectedly"
+                cat "$RUNNER_TEMP/server.log"
+                return 1
+              fi
+
+              sleep 1
+            done
+
+            echo "Server did not become ready"
+            cat "$RUNNER_TEMP/server.log"
+            return 1
+          }
+
+          stop_server() {
+            if [[ -n "$SERVER_PID" ]]; then
+              kill "$SERVER_PID" || true
+              wait "$SERVER_PID" || true
+              SERVER_PID=""
+            fi
+          }
+
+          trap stop_server EXIT
+
+          # First run: isolate the rate-limit test.
+          start_server "$RUNNER_TEMP/rate-limit.sqlite"
+
+          python -m pytest api-tests \
+            -m rate_limit
+
+          stop_server
+
+          # Second run: fresh database and fresh rate limiter.
+          start_server "$RUNNER_TEMP/api-tests.sqlite"
+
+          python -m pytest api-tests \
+            -m "not rate_limit"
+
+          # Create a vault for the k6 metadata test.
+          export VAULT_ID
+          export VAULT_AUTH_KEY
+
+          VAULT_ID=$(python -c \
+            'import uuid; print(uuid.uuid4())')
+
+          VAULT_AUTH_KEY=$(python -c \
+            'import secrets,base64; print(base64.urlsafe_b64encode(secrets.token_bytes(32)).decode().rstrip("="))')
+
+          curl --silent --show-error --fail \
+            -X POST "$BASE_URL/v1/vaults" \
+            -H "Content-Type: application/json" \
+            -d "{\"id\":\"$VAULT_ID\",\"authKey\":\"$VAULT_AUTH_KEY\",\"schemaVersion\":1}"
+
+          echo "Vault created successfully"
+
+          # Run the performance test.
+          export API_BASE_URL="$BASE_URL"
+
+          k6 run api-tests/performance/vault_meta.js
