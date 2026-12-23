@@ -60,8 +60,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/beemol/LLApiService.git",
       "state" : {
-        "revision" : "7147837ed8efeec0e5f36e7d98c43c26a0b420bd",
-        "version" : "0.2.2"
+        "revision" : "ab5cd0da55d0b5a23f068003f8f5ed041204f59a",
+        "version" : "0.2.3"
       }
     },
     {
