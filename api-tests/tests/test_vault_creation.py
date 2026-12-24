@@ -2,7 +2,6 @@ import base64
 import os
 import uuid
 
-
 def test_create_vault(client):
     vault_id = str(uuid.uuid4())
 

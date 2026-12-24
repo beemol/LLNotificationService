@@ -78,8 +78,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/beemol/LLDomain.git",
       "state" : {
-        "revision" : "8ed4832e7d803a757b49c9c14d5b47edd156c2b5",
-        "version" : "0.2.5"
+        "revision" : "aa93f165f6e97692dbb9d764046fd84b845edc89",
+        "version" : "0.2.6"
       }
     },
     {

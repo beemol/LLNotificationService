@@ -3,7 +3,6 @@ import os
 import uuid
 import pytest
 
-
 def create_vault(client):
     auth_key = base64.urlsafe_b64encode(
         os.urandom(32)
