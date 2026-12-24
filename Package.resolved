@@ -1,5 +1,5 @@
 {
-  "originHash" : "808ace2d5603f185a469e854bda91e78792f4f374391b193514d7973421d3791",
+  "originHash" : "bbe9506cc83e80d7038e51527ea81e78e9c7f52e23d3c261f9a0150ea5bff58a",
   "pins" : [
     {
       "identity" : "async-http-client",
@@ -78,8 +78,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/beemol/LLDomain.git",
       "state" : {
-        "revision" : "aa93f165f6e97692dbb9d764046fd84b845edc89",
-        "version" : "0.2.6"
+        "revision" : "b7ad3ae213c2ff3229d6e9c85975d0f9618a64ba",
+        "version" : "0.3.0"
       }
     },
     {
